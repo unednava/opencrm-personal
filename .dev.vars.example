@@ -1,0 +1,10 @@
+# Copia este archivo a .dev.vars para probar autenticación y MCP en local.
+# NUNCA subas .dev.vars a GitHub (ya está en .gitignore).
+# En producción (Cloudflare Workers), configura estos valores con:
+#   npx wrangler secret put APP_PASSWORD
+#   npx wrangler secret put API_TOKEN
+#   npx wrangler secret put SESSION_SECRET
+
+APP_PASSWORD=cambia-esta-contrasena
+API_TOKEN=cambia-este-token-privado-para-ias
+SESSION_SECRET=cadena-larga-aleatoria-para-firmar-cookies
