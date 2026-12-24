@@ -426,3 +426,84 @@ export function renderAdventurerDataUri(
   dataUriCache.set(cacheKey, uri);
   return uri;
 }
+
+export type AdventurerPart =
+  | "hair"
+  | "eyes"
+  | "eyebrows"
+  | "mouth"
+  | "glasses"
+  | "earrings"
+  | "features";
+
+const partStyleCache = new Map<AdventurerPart, Style>();
+const partDataUriCache = new Map<string, string>();
+
+function getPartComponentName(part: AdventurerPart): string {
+  return part === "features" ? "details" : part;
+}
+
+function getPartStyle(part: AdventurerPart): Style {
+  const existing = partStyleCache.get(part);
+  if (existing) return existing;
+
+  const componentName = getPartComponentName(part);
+  const components = adventurerDefinition.components as Record<
+    string,
+    { width: number; height: number; variants: Record<string, unknown> }
+  >;
+  const comp = components[componentName];
+  if (!comp) {
+    throw new Error(`Componente DiceBear desconocido: ${componentName}`);
+  }
+
+  const miniDefinition = {
+    canvas: {
+      width: comp.width,
+      height: comp.height,
+      elements: [{ type: "component", name: componentName }],
+    },
+    components: { [componentName]: comp },
+    colors: adventurerDefinition.colors,
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const style = new Style(miniDefinition as any);
+  partStyleCache.set(part, style);
+  return style;
+}
+
+/**
+ * Renders ONLY an isolated Adventurer part (hair, eyes, eyebrows, mouth,
+ * glasses, earrings, or facial detail) on a transparent canvas with its tight
+ * native viewBox, so option tiles show the feature itself instead of the full face.
+ */
+export function renderAdventurerPartDataUri(
+  part: AdventurerPart,
+  variant: string,
+  colors?: { hairColor?: string; skinColor?: string }
+): string {
+  const hairColor = cleanColor(colors?.hairColor ?? null, "562306");
+  const skinColor = cleanColor(colors?.skinColor ?? null, "ecad80");
+  const cacheKey = `${part}:${variant}:${hairColor}:${skinColor}`;
+  const cached = partDataUriCache.get(cacheKey);
+  if (cached) return cached;
+
+  const componentName = getPartComponentName(part);
+  const style = getPartStyle(part);
+  const uri = new Avatar(style, {
+    seed: "crm-part",
+    hairColor: `#${hairColor}`,
+    skinColor: `#${skinColor}`,
+    backgroundColor: "#00000000",
+    [`${componentName}Variant`]: variant,
+    [`${componentName}Probability`]: 100,
+  }).toDataUri();
+
+  if (partDataUriCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = partDataUriCache.keys().next().value;
+    if (oldestKey) partDataUriCache.delete(oldestKey);
+  }
+  partDataUriCache.set(cacheKey, uri);
+  return uri;
+}

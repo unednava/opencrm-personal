@@ -7,6 +7,7 @@ import type { ContactDetail } from "../src/shared/types";
 import {
   parseAdventurerRecipe,
   renderAdventurerDataUri,
+  renderAdventurerPartDataUri,
   serializeAdventurerRecipe,
   type AdventurerConfig,
 } from "../src/client/lib/dicebear";
@@ -210,6 +211,30 @@ describe("DiceBear Adventurer — Motor cliente (dicebear.ts y avatar.ts)", () =
     const uri = renderAdventurerDataUri(recipe);
     expect(uri.startsWith("data:image/svg+xml")).toBe(true);
     expect(decodeURIComponent(uri)).toContain("<svg");
+  });
+
+  it("renderAdventurerPartDataUri renderiza solo la pieza aislada con su viewBox nativo", () => {
+    const parts = [
+      ["hair", "short01"],
+      ["eyes", "variant01"],
+      ["eyebrows", "variant01"],
+      ["mouth", "variant01"],
+      ["glasses", "variant01"],
+      ["earrings", "variant01"],
+      ["features", "mustache"],
+    ] as const;
+
+    for (const [part, variant] of parts) {
+      const uri = renderAdventurerPartDataUri(part, variant, {
+        hairColor: "cb6820",
+        skinColor: "ecad80",
+      });
+      expect(uri.startsWith("data:image/svg+xml")).toBe(true);
+      const decoded = decodeURIComponent(uri);
+      expect(decoded).toContain("<svg");
+      // No debe usar el lienzo completo 762x762 del avatar entero
+      expect(decoded).not.toContain('viewBox="0 0 762 762"');
+    }
   });
 
   it("resolveAvatarSrc resuelve DiceBear/foto/URL y devuelve null para emojis o vacío", () => {

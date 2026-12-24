@@ -1,64 +1,95 @@
 import {
   Bot,
-  ChevronRight,
   Download,
   FileJson,
   FileText,
+  Home,
+  ListChecks,
   LogOut,
   Map as MapIcon,
   ShieldCheck,
   Smartphone,
   Sprout,
+  Trees,
   Upload,
   UserCircle2,
+  Users,
   Wallet,
 } from "lucide-react";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import type { Contact, HabitsTodaySummary } from "../../shared/types";
+import type { Route } from "../lib/routes";
 import { api } from "../lib/api";
 import { cx } from "../lib/ui";
 import { Avatar } from "./primitives";
 import { Modal } from "./Modal";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
-const ROW =
-  "flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-stone-50 active:bg-stone-100 dark:hover:bg-white/[0.04] dark:active:bg-white/[0.07]";
-
-const ROW_ICON =
-  "grid h-7 w-7 shrink-0 place-items-center rounded-lg";
+type Section = Route["name"];
 
 const SECTION_LABEL =
-  "px-1 pb-1 pt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-stone-400 dark:text-stone-500";
+  "px-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-stone-500 dark:text-stone-400";
+
+const TILE_BASE =
+  "relative flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2.5 text-center transition active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500";
+
+const TILE_IDLE =
+  "border-stone-200/80 bg-stone-50/75 text-stone-700 hover:bg-stone-100/90 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-stone-200 dark:hover:bg-white/[0.07]";
+
+const TILE_ACTIVE =
+  "border-indigo-300 bg-indigo-50/90 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:border-indigo-400/45 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/25";
+
+const ACTION_TILE =
+  "flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border border-stone-200/80 bg-white px-1.5 py-2.5 text-center transition active:scale-[0.97] hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-white/[0.14] dark:hover:bg-white/[0.07]";
+
+const BACKUP_TILE =
+  "flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-white px-2 py-2.5 text-[11px] font-semibold text-stone-700 transition active:scale-[0.98] hover:border-indigo-200 hover:bg-indigo-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-stone-200 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-500/10";
+
+const ICON_TONES = {
+  indigo:
+    "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300",
+  violet:
+    "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300",
+  emerald:
+    "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300",
+  amber:
+    "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300",
+  stone:
+    "bg-stone-100 text-stone-600 dark:bg-white/[0.08] dark:text-stone-300",
+} as const;
+
+type IconTone = keyof typeof ICON_TONES;
 
 export function MobileMoreMenu({
+  active,
+  onNavigate,
   onClose,
   canInstall,
   onInstall,
   onOpenMcp,
   onOpenSecurity,
   onOpenImport,
-  onOpenFinance,
-  onOpenMap,
-  onOpenHabits,
-  onOpenDirectory,
   onOpenContact,
   me = null,
+  openTasksCount,
+  looseMonstersCount = 0,
   habitsToday,
   showLogout,
   onLogout,
 }: {
+  active: Section;
+  onNavigate: (route: Route) => void;
   onClose: () => void;
   canInstall: boolean;
   onInstall: () => void | Promise<void>;
   onOpenMcp: () => void;
   onOpenSecurity: () => void;
   onOpenImport: () => void;
-  onOpenFinance: () => void;
-  onOpenMap?: () => void;
-  onOpenHabits?: () => void;
-  onOpenDirectory?: () => void;
   onOpenContact?: (id: string) => void;
   me?: Contact | null;
-  /** Resumen de hábitos del día: píldora `2/5` en el acceso directo. */
+  openTasksCount?: number;
+  looseMonstersCount?: number;
   habitsToday?: HabitsTodaySummary;
   showLogout: boolean;
   onLogout: () => void | Promise<void>;
@@ -66,267 +97,327 @@ export function MobileMoreMenu({
   const habitsTotal = habitsToday?.total ?? 0;
   const habitsCompleted = habitsToday?.completed ?? 0;
   const habitsDone = habitsTotal > 0 && habitsCompleted >= habitsTotal;
-  const habitsLabel = `Hábitos (${habitsCompleted}/${habitsTotal} hoy)`;
+  const tasksCount = openTasksCount ?? 0;
+
+  function goTo(route: Route) {
+    onNavigate(route);
+    onClose();
+  }
+
+  function handleProfile() {
+    if (me && onOpenContact) {
+      onOpenContact(me.id);
+      onClose();
+      return;
+    }
+    goTo({ name: "directorio" });
+  }
 
   return (
     <Modal
-      title="Más"
-      subtitle="Tu perfil, hábitos, mapa, finanzas y ajustes"
+      title="Menú"
+      subtitle="Todas tus secciones y ajustes"
       onClose={onClose}
       size="sm"
     >
-      <div className="space-y-1">
-        {/* Mi perfil */}
-        {me && onOpenContact ? (
-          <button
-            type="button"
-            onClick={() => {
-              onOpenContact(me.id);
-              onClose();
-            }}
-            className="flex w-full items-center gap-3 rounded-2xl border border-indigo-200/70 bg-indigo-50/60 p-3 text-left transition active:scale-[0.99] hover:bg-indigo-50 dark:border-indigo-400/25 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/15"
-          >
-            <Avatar
-              name={me.name}
-              avatar={me.avatar}
-              circle={me.circle}
-              size="md"
+      <div className="space-y-4">
+        {/* Secciones: 4x2, todas visibles a la vez */}
+        <section aria-label="Secciones" className="space-y-2">
+          <p className={SECTION_LABEL}>Secciones</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            <SectionTile
+              label="Hoy"
+              icon={Home}
+              tone="indigo"
+              active={active === "hoy"}
+              onClick={() => goTo({ name: "hoy" })}
             />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-bold leading-tight text-stone-900 dark:text-[#F5F2ED]">
-                {me.name}
-              </span>
-              <span className="block truncate text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
-                Mi perfil · Ver mi ficha
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-indigo-400" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              onOpenDirectory?.();
-              onClose();
-            }}
-            className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-stone-300 bg-white/70 p-3 text-left transition hover:bg-stone-50 dark:border-white/[0.12] dark:bg-[#211F1C] dark:hover:bg-[#252320]"
-          >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-stone-100 text-stone-400 dark:bg-white/[0.06] dark:text-stone-400">
-              <UserCircle2 className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-stone-800 dark:text-[#F5F2ED]">
-                Configurar mi perfil
-              </span>
-              <span className="block truncate text-[11px] text-stone-500 dark:text-stone-400">
-                Elige tu ficha en el directorio
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-300 dark:text-stone-600" />
-          </button>
-        )}
-
-        {/* Hábitos */}
-        {onOpenHabits && (
-          <button
-            type="button"
-            onClick={() => {
-              onOpenHabits();
-              onClose();
-            }}
-            aria-label={habitsTotal > 0 ? habitsLabel : "Hábitos"}
-            className="mt-1 flex w-full items-center gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-3 text-left transition active:scale-[0.99] hover:bg-emerald-50 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/15"
-          >
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/80 text-emerald-600 ring-1 ring-inset ring-emerald-200/70 dark:bg-white/[0.06] dark:text-emerald-300 dark:ring-emerald-400/25">
-              <Sprout className="h-5 w-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5">
-                <span className="truncate text-[15px] font-bold leading-tight text-stone-900 dark:text-[#F5F2ED]">
-                  Hábitos
-                </span>
-                {habitsTotal > 0 && (
+            <SectionTile
+              label="Tareas"
+              icon={ListChecks}
+              tone="indigo"
+              active={active === "tareas"}
+              ariaLabel={
+                tasksCount > 0 ? `Tareas (${tasksCount} abiertas)` : "Tareas"
+              }
+              badge={
+                tasksCount > 0 ? (
+                  <span className="absolute -right-2 -top-1.5 min-w-[18px] rounded-full bg-indigo-600 px-1 py-0.5 text-center text-[9px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:bg-indigo-400 dark:text-[#161513] dark:ring-[#211F1C]">
+                    {tasksCount > 99 ? "99+" : tasksCount}
+                  </span>
+                ) : null
+              }
+              onClick={() => goTo({ name: "tareas" })}
+            />
+            <SectionTile
+              label="Hábitos"
+              icon={Sprout}
+              tone="emerald"
+              active={active === "habitos"}
+              ariaLabel={
+                habitsTotal > 0
+                  ? `Hábitos (${habitsCompleted}/${habitsTotal} hoy)`
+                  : "Hábitos"
+              }
+              badge={
+                habitsTotal > 0 ? (
                   <span
                     className={cx(
-                      "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums",
+                      "absolute -right-2.5 -top-1.5 rounded-full px-1 py-0.5 text-[9px] font-bold leading-none tabular-nums ring-2 ring-white dark:ring-[#211F1C]",
                       habitsDone
-                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-                        : "bg-white/80 text-emerald-700/80 ring-1 ring-inset ring-emerald-200/70 dark:bg-white/[0.06] dark:text-emerald-300/80 dark:ring-emerald-400/25"
+                        ? "bg-emerald-600 text-white dark:bg-emerald-400 dark:text-[#161513]"
+                        : "bg-stone-700 text-white dark:bg-stone-200 dark:text-stone-900"
                     )}
                   >
                     {habitsCompleted}/{habitsTotal}
                   </span>
-                )}
+                ) : null
+              }
+              onClick={() => goTo({ name: "habitos" })}
+            />
+            <SectionTile
+              label="Directorio"
+              icon={Users}
+              tone="violet"
+              active={active === "directorio" || active === "persona"}
+              onClick={() => goTo({ name: "directorio" })}
+            />
+            <SectionTile
+              label="Mapa"
+              icon={MapIcon}
+              tone="amber"
+              active={active === "mapa"}
+              onClick={() => goTo({ name: "mapa" })}
+            />
+            <SectionTile
+              label="Plaza"
+              icon={Trees}
+              tone="emerald"
+              active={active === "plaza"}
+              ariaLabel={
+                looseMonstersCount > 0
+                  ? `Plaza (${looseMonstersCount} ${
+                      looseMonstersCount === 1
+                        ? "monstruo suelto"
+                        : "monstruos sueltos"
+                    })`
+                  : "Plaza"
+              }
+              badge={
+                looseMonstersCount > 0 ? (
+                  <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#211F1C]" />
+                ) : null
+              }
+              onClick={() => goTo({ name: "plaza" })}
+            />
+            <SectionTile
+              label="Finanzas"
+              icon={Wallet}
+              tone="emerald"
+              active={active === "finanzas"}
+              onClick={() => goTo({ name: "finanzas" })}
+            />
+            <button
+              type="button"
+              onClick={handleProfile}
+              aria-label={me ? `Mi perfil: ${me.name}` : "Mi perfil"}
+              className={cx(TILE_BASE, TILE_IDLE)}
+            >
+              {me ? (
+                <Avatar
+                  name={me.name}
+                  avatar={me.avatar}
+                  circle={me.circle}
+                  size="sm"
+                  className="ring-1 ring-indigo-200/80 dark:ring-indigo-400/25"
+                />
+              ) : (
+                <span
+                  className={cx(
+                    "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
+                    ICON_TONES.stone
+                  )}
+                >
+                  <UserCircle2 className="h-5 w-5" />
+                </span>
+              )}
+              <span className="w-full truncate text-[11px] font-semibold leading-tight">
+                Mi perfil
               </span>
-              <span className="block truncate text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
-                El Jardín de Hábitos · riega tus rutinas
-              </span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-emerald-500/80 dark:text-emerald-300/60" />
-          </button>
-        )}
-
-        {/* Mapa y Finanzas */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              onOpenMap?.();
-              onClose();
-            }}
-            className="flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 text-left transition active:scale-[0.98] hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-white/[0.08] dark:bg-[#211F1C] dark:hover:border-indigo-400/30 dark:hover:bg-indigo-500/10"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
-              <MapIcon className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold leading-tight text-stone-800 dark:text-[#F5F2ED]">
-                Mapa
-              </span>
-              <span className="block truncate text-[10px] text-stone-500 dark:text-stone-400">
-                Tu red de relaciones
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onOpenFinance();
-              onClose();
-            }}
-            className="flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white p-3 text-left transition active:scale-[0.98] hover:border-emerald-200 hover:bg-emerald-50/40 dark:border-white/[0.08] dark:bg-[#211F1C] dark:hover:border-emerald-400/30 dark:hover:bg-emerald-500/10"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
-              <Wallet className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold leading-tight text-stone-800 dark:text-[#F5F2ED]">
-                Finanzas
-              </span>
-              <span className="block truncate text-[10px] text-stone-500 dark:text-stone-400">
-                Gastos y deudas
-              </span>
-            </span>
-          </button>
-        </div>
+            </button>
+          </div>
+        </section>
 
         {/* Apariencia */}
-        <p className={SECTION_LABEL}>Apariencia</p>
-        <div className="pb-1">
+        <section aria-label="Apariencia" className="space-y-2">
+          <p className={SECTION_LABEL}>Apariencia</p>
           <ThemeSwitcher />
-        </div>
+        </section>
 
-        {/* Herramientas */}
-        <p className={SECTION_LABEL}>Herramientas</p>
-        <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white dark:border-white/[0.08] dark:bg-[#211F1C]">
-          <button
-            type="button"
-            onClick={() => {
-              onOpenMcp();
-              onClose();
-            }}
-            className={ROW}
-          >
-            <span className={cx(ROW_ICON, "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300")}>
-              <Bot className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-stone-800 dark:text-[#F5F2ED]">
-              Conectar IA (MCP)
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-300 dark:text-stone-600" />
-          </button>
-          <div className="h-px bg-stone-100 dark:bg-white/[0.06]" />
-          <button
-            type="button"
-            onClick={() => {
-              onOpenSecurity();
-              onClose();
-            }}
-            className={ROW}
-          >
-            <span className={cx(ROW_ICON, "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300")}>
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-stone-800 dark:text-[#F5F2ED]">
-              Seguridad
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-300 dark:text-stone-600" />
-          </button>
-          <div className="h-px bg-stone-100 dark:bg-white/[0.06]" />
-          <button
-            type="button"
-            onClick={() => {
-              onOpenImport();
-              onClose();
-            }}
-            className={ROW}
-          >
-            <span className={cx(ROW_ICON, "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300")}>
-              <Upload className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-stone-800 dark:text-[#F5F2ED]">
-              Importar / Restaurar
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-300 dark:text-stone-600" />
-          </button>
-        </div>
+        {/* Ajustes y respaldos */}
+        <section aria-label="Ajustes y respaldos" className="space-y-2">
+          <p className={SECTION_LABEL}>Ajustes y respaldos</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onOpenMcp();
+                onClose();
+              }}
+              className={ACTION_TILE}
+            >
+              <span
+                className={cx(
+                  "grid h-7 w-7 place-items-center rounded-lg",
+                  ICON_TONES.violet
+                )}
+              >
+                <Bot className="h-4 w-4" />
+              </span>
+              <span className="w-full truncate text-[11px] font-semibold leading-tight text-stone-800 dark:text-[#F5F2ED]">
+                IA (MCP)
+              </span>
+            </button>
 
-        {/* Respaldos */}
-        <p className={SECTION_LABEL}>Respaldos</p>
-        <div className="grid grid-cols-2 gap-2">
-          <a
-            href={api.exportJsonUrl}
-            download
-            onClick={onClose}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-white px-2 py-2.5 text-[12px] font-semibold text-stone-700 transition active:scale-[0.98] hover:border-indigo-200 hover:bg-indigo-50/50 dark:border-white/[0.08] dark:bg-[#211F1C] dark:text-stone-200 dark:hover:border-indigo-400/30 dark:hover:bg-indigo-500/10"
-          >
-            <FileJson className="h-4 w-4 text-indigo-500 dark:text-indigo-300" />
-            JSON
-            <Download className="h-3 w-3 text-stone-400" />
-          </a>
-          <a
-            href={api.exportMarkdownUrl}
-            download
-            onClick={onClose}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-white px-2 py-2.5 text-[12px] font-semibold text-stone-700 transition active:scale-[0.98] hover:border-violet-200 hover:bg-violet-50/50 dark:border-white/[0.08] dark:bg-[#211F1C] dark:text-stone-200 dark:hover:border-violet-400/30 dark:hover:bg-violet-500/10"
-          >
-            <FileText className="h-4 w-4 text-violet-500 dark:text-violet-300" />
-            Markdown
-            <Download className="h-3 w-3 text-stone-400" />
-          </a>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenSecurity();
+                onClose();
+              }}
+              className={ACTION_TILE}
+            >
+              <span
+                className={cx(
+                  "grid h-7 w-7 place-items-center rounded-lg",
+                  ICON_TONES.emerald
+                )}
+              >
+                <ShieldCheck className="h-4 w-4" />
+              </span>
+              <span className="w-full truncate text-[11px] font-semibold leading-tight text-stone-800 dark:text-[#F5F2ED]">
+                Seguridad
+              </span>
+            </button>
 
-        {/* Cuenta */}
-        {(canInstall || showLogout) && <p className={SECTION_LABEL}>Cuenta</p>}
-        {canInstall && (
-          <button
-            type="button"
-            onClick={() => {
-              void onInstall();
-              onClose();
-            }}
-            className="flex w-full items-center gap-2.5 rounded-2xl border border-indigo-200/70 bg-indigo-50/70 px-3 py-2.5 text-left transition active:scale-[0.99] hover:bg-indigo-100/70 dark:border-indigo-400/25 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/15"
-          >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white">
-              <Smartphone className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-indigo-800 dark:text-indigo-200">
-              Instalar app
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-indigo-400" />
-          </button>
-        )}
-        {showLogout && (
-          <button
-            type="button"
-            onClick={() => void onLogout()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/15"
-          >
-            <LogOut className="h-4 w-4" />
-            Cerrar sesión
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenImport();
+                onClose();
+              }}
+              className={ACTION_TILE}
+            >
+              <span
+                className={cx(
+                  "grid h-7 w-7 place-items-center rounded-lg",
+                  ICON_TONES.amber
+                )}
+              >
+                <Upload className="h-4 w-4" />
+              </span>
+              <span className="w-full truncate text-[11px] font-semibold leading-tight text-stone-800 dark:text-[#F5F2ED]">
+                Importar
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            <a
+              href={api.exportJsonUrl}
+              download
+              onClick={onClose}
+              className={BACKUP_TILE}
+            >
+              <FileJson className="h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
+              <span className="truncate">Exportar JSON</span>
+              <Download className="h-3 w-3 shrink-0 text-stone-400" />
+            </a>
+            <a
+              href={api.exportMarkdownUrl}
+              download
+              onClick={onClose}
+              className={BACKUP_TILE}
+            >
+              <FileText className="h-3.5 w-3.5 shrink-0 text-violet-500 dark:text-violet-300" />
+              <span className="truncate">Exportar Markdown</span>
+              <Download className="h-3 w-3 shrink-0 text-stone-400" />
+            </a>
+          </div>
+        </section>
+
+        {/* Pie compacto: instalar app y cerrar sesión */}
+        {(canInstall || showLogout) && (
+          <div className="flex items-center gap-2 border-t border-stone-100 pt-3 dark:border-white/[0.08]">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={() => {
+                  void onInstall();
+                  onClose();
+                }}
+                className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200/80 bg-indigo-50/80 px-2.5 py-2 text-xs font-semibold text-indigo-700 transition active:scale-[0.98] hover:bg-indigo-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/20"
+              >
+                <Smartphone className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Instalar app</span>
+              </button>
+            )}
+            {showLogout && (
+              <button
+                type="button"
+                onClick={() => void onLogout()}
+                className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200/70 bg-rose-50/60 px-2.5 py-2 text-xs font-semibold text-rose-600 transition active:scale-[0.98] hover:bg-rose-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-400/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Cerrar sesión</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
     </Modal>
+  );
+}
+
+function SectionTile({
+  label,
+  icon: Icon,
+  tone,
+  active,
+  badge,
+  ariaLabel,
+  onClick,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone: IconTone;
+  active: boolean;
+  badge?: ReactNode;
+  ariaLabel?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      aria-label={ariaLabel ?? label}
+      className={cx(TILE_BASE, active ? TILE_ACTIVE : TILE_IDLE)}
+    >
+      <span
+        className={cx(
+          "relative grid h-9 w-9 shrink-0 place-items-center rounded-xl",
+          active
+            ? "bg-white text-indigo-600 shadow-sm dark:bg-indigo-500/25 dark:text-indigo-200"
+            : ICON_TONES[tone]
+        )}
+      >
+        <Icon className="h-[18px] w-[18px]" />
+        {badge}
+      </span>
+      <span className="w-full truncate text-[11px] font-semibold leading-tight">
+        {label}
+      </span>
+    </button>
   );
 }

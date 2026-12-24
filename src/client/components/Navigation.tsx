@@ -5,10 +5,10 @@ import {
   FileText,
   HeartHandshake,
   Home,
+  LayoutGrid,
   ListChecks,
   LogOut,
   Map,
-  MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -673,10 +673,10 @@ export function MobileTopBar({
         )}
         <span className="min-w-0">
           <span className="block truncate text-[15px] font-bold leading-tight tracking-[-0.01em] text-stone-900 dark:text-[#F5F2ED]">
-            {me ? title : "CRM Personal"}
+            {title}
           </span>
-          <span className="block truncate text-[10px] font-medium leading-tight text-stone-400 dark:text-stone-500">
-            {me ? "Tus personas, en orden" : title}
+          <span className="block truncate text-[10px] font-medium leading-tight text-stone-500 dark:text-stone-400">
+            {me ? "Tus personas, en orden" : "CRM Personal"}
           </span>
         </span>
       </div>
@@ -709,16 +709,19 @@ export function MobileBottomNav({
   onOpenMore,
   moreActive,
   openTasksCount,
+  looseMonstersCount = 0,
 }: {
   active: Section;
   onNavigate: (route: Route) => void;
   onOpenMore: () => void;
   moreActive: boolean;
   openTasksCount?: number;
+  looseMonstersCount?: number;
   /** Se mantiene por compatibilidad: «Nuevo» vive ahora en la barra superior. */
   onCreate?: () => void;
 }) {
   const hasOpenTasks = (openTasksCount ?? 0) > 0;
+  const hasLooseMonsters = looseMonstersCount > 0;
   const moreIsActive =
     moreActive || active === "mapa" || active === "finanzas" || active === "habitos";
 
@@ -748,11 +751,13 @@ export function MobileBottomNav({
           label="Plaza"
           icon={Trees}
           active={active === "plaza"}
+          badge={hasLooseMonsters}
+          badgeTone="amber"
           onClick={() => onNavigate({ name: "plaza" })}
         />
         <MobileTab
-          label="Más"
-          icon={MoreHorizontal}
+          label="Menú"
+          icon={LayoutGrid}
           active={moreIsActive}
           onClick={onOpenMore}
         />
@@ -766,12 +771,14 @@ function MobileTab({
   icon: Icon,
   active,
   badge,
+  badgeTone = "indigo",
   onClick,
 }: {
   label: string;
   icon: LucideIcon;
   active: boolean;
   badge?: boolean;
+  badgeTone?: "indigo" | "amber";
   onClick: () => void;
 }) {
   return (
@@ -781,10 +788,10 @@ function MobileTab({
       aria-current={active ? "page" : undefined}
       aria-label={label}
       className={cx(
-        "flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-colors",
+        "flex min-h-[46px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
         active
           ? "text-indigo-600 dark:text-indigo-300"
-          : "text-stone-400 active:text-stone-600 dark:text-stone-500 dark:active:text-stone-300"
+          : "text-stone-500 active:text-stone-700 dark:text-stone-400 dark:active:text-stone-200"
       )}
     >
       <span
@@ -795,7 +802,14 @@ function MobileTab({
       >
         <Icon className="h-[18px] w-[18px] shrink-0" />
         {badge && (
-          <span className="absolute right-1.5 top-0.5 h-1.5 w-1.5 rounded-full bg-indigo-500 ring-2 ring-white dark:bg-indigo-300 dark:ring-[#211F1C]" />
+          <span
+            className={cx(
+              "absolute right-1.5 top-0.5 h-1.5 w-1.5 rounded-full ring-2 ring-white dark:ring-[#211F1C]",
+              badgeTone === "amber"
+                ? "bg-amber-500"
+                : "bg-indigo-500 dark:bg-indigo-300"
+            )}
+          />
         )}
       </span>
       <span className="max-w-full truncate leading-none">{label}</span>

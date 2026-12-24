@@ -138,24 +138,35 @@ export function AvatarField({
   }
 
   return (
-    <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5 dark:border-white/[0.08] dark:bg-[#2A2723]/10">
-      <div className="flex flex-wrap items-center gap-3">
-        <Avatar
-          name={name.trim() || "Nuevo contacto"}
-          avatar={preview || null}
-          circle={circle}
-          size="xl"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] leading-4 text-stone-400 dark:text-stone-500">
-            {mode === "avatar"
-              ? "Elige pelo, rostro, accesorios y fondo para crear un retrato propio."
-              : mode === "photo"
+    <div className="min-w-0 max-w-full rounded-2xl border border-stone-200 bg-stone-50/60 p-3.5 dark:border-white/[0.08] dark:bg-[#2A2723]/10">
+      <div className="sticky -top-4 z-20 -mx-3.5 -mt-3.5 mb-3 flex items-center justify-center gap-3 rounded-t-2xl border-b border-stone-200/80 bg-stone-50 px-3.5 py-2.5 shadow-[0_10px_18px_-16px_rgba(28,25,23,0.45)] dark:border-white/[0.08] dark:bg-[#252320] sm:gap-5 sm:py-3">
+        <div className="relative flex shrink-0 items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="absolute -inset-1.5 rounded-[2.25rem] bg-gradient-to-br from-indigo-100 via-rose-50 to-amber-100 dark:from-indigo-500/20 dark:via-rose-500/10 dark:to-amber-500/20"
+          />
+          <Avatar
+            name={name.trim() || "Nuevo contacto"}
+            avatar={preview || null}
+            circle={circle}
+            size="hero"
+            className="relative h-28 w-28 text-5xl shadow-md sm:h-32 sm:w-32 sm:text-6xl"
+          />
+        </div>
+        <div className="flex min-w-0 max-w-[9.5rem] flex-col items-start gap-1 sm:max-w-xs">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
+            Vista previa
+          </span>
+          {mode !== "avatar" && (
+            <p className="text-[11px] leading-4 text-stone-500 dark:text-stone-400">
+              {mode === "photo"
                 ? "Se ajusta a máx. 256×256 px y se comprime antes de guardarla."
                 : mode === "link"
                   ? "Pega la URL pública de una imagen (https://…)."
                   : "Elige un emoji o déjalo vacío para usar las iniciales."}
-          </p>
+            </p>
+          )}
         </div>
       </div>
 
@@ -177,7 +188,7 @@ export function AvatarField({
                 onClearError?.();
               }}
               className={cx(
-                "inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 text-[11px] font-semibold transition sm:shrink-0 sm:justify-start sm:gap-1.5 sm:px-2.5",
+                "inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 py-1.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:shrink-0 sm:justify-start sm:gap-1.5 sm:px-2.5",
                 active
                   ? "bg-indigo-600 text-white shadow-sm"
                   : "text-stone-500 hover:bg-stone-50 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-[#2A2723]/60 dark:hover:text-[#F5F2ED]"
@@ -239,7 +250,7 @@ export function AvatarField({
               aria-label="Subir foto de perfil"
               onChange={handleFile}
             />
-            <span className="text-[11px] text-stone-400">
+            <span className="text-[11px] text-stone-500 dark:text-stone-400">
               JPG, PNG, WebP o GIF
             </span>
             {photoData && !processing && (
@@ -288,7 +299,7 @@ export function AvatarField({
                 placeholder="😊"
                 aria-label="Emoji del avatar"
               />
-              <span className="text-[11px] text-stone-400">
+              <span className="text-[11px] text-stone-500 dark:text-stone-400">
                 Vacío = iniciales
               </span>
             </div>

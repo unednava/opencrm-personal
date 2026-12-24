@@ -570,23 +570,24 @@ function AppShell() {
         onOpenMore={() => setMoreOpen(true)}
         moreActive={moreOpen}
         openTasksCount={openTasksCount}
+        looseMonstersCount={looseMonstersCount}
       />
 
       {moreOpen && (
         <MobileMoreMenu
+          active={route.name}
+          onNavigate={navigate}
           onClose={() => setMoreOpen(false)}
           canInstall={canInstall}
           onInstall={handleInstall}
           onOpenMcp={() => void openMcp()}
           onOpenSecurity={openSecurity}
           onOpenImport={openImport}
-          onOpenMap={() => navigate({ name: "mapa" })}
-          onOpenDirectory={() => navigate({ name: "directorio" })}
-          onOpenHabits={() => navigate({ name: "habitos" })}
           onOpenContact={(id) => navigate({ name: "persona", id })}
           me={meContact}
+          openTasksCount={openTasksCount}
+          looseMonstersCount={looseMonstersCount}
           habitsToday={habitsToday}
-          onOpenFinance={() => navigate({ name: "finanzas" })}
           showLogout={showLogout}
           onLogout={handleLogout}
         />
