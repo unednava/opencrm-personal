@@ -1,7 +1,12 @@
 {
-  "name": "crm-personal",
-  "private": true,
+  "name": "opencrm-personal",
   "version": "0.1.0",
+  "description": "CRM personal visual, instalable (PWA) y compatible con IA (MCP) sobre Cloudflare Workers + D1.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/unednava/opencrm-personal.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
